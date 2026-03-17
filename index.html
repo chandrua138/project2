@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SkyFetch Weather Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #1e293b;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    input, button {
+      padding: 10px;
+      margin: 10px;
+      border-radius: 5px;
+      border: none;
+    }
+
+    button {
+      background: #38bdf8;
+      cursor: pointer;
+    }
+
+    #current-weather {
+      margin-top: 20px;
+    }
+
+    #forecast {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .forecast-card {
+      background: #334155;
+      padding: 15px;
+      border-radius: 10px;
+      width: 140px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🌤️ SkyFetch Weather</h1>
+
+  <input type="text" id="city-input" placeholder="Enter city">
+  <button id="search-btn">Search</button>
+
+  <div id="current-weather"></div>
+  <div id="forecast"></div>
+
+  <script>
+    function WeatherApp() {
+      this.apiKey = "YOUR_API_KEY";
+      this.baseUrl = "https://api.openweathermap.org/data/2.5";
+
+      this.cityInput = document.getElementById("city-input");
+      this.searchBtn = document.getElementById("search-btn");
+      this.currentWeatherContainer = document.getElementById("current-weather");
+      this.forecastContainer = document.getElementById("forecast");
+
+      this.searchBtn.addEventListener("click", this.handleSearch.bind(this));
+    }
+
+    WeatherApp.prototype.handleSearch = function () {
+      const city = this.cityInput.value.trim();
+      if (!city) {
+        alert("Please enter a city name");
+        return;
+      }
+
+      this.fetchWeatherData(city);
+    };
+
+    WeatherApp.prototype.fetchWeatherData = function (city) {
+      const currentUrl = `${this.baseUrl}/weather?q=${city}&appid=${this.apiKey}&units=metric`;
+      const forecastUrl = `${this.baseUrl}/forecast?q=${city}&appid=${this.apiKey}&units=metric`;
+
+      Promise.all([
+        fetch(currentUrl).then(res => res.json()),
+        fetch(forecastUrl).then(res => res.json())
+      ])
+      .then(([currentData, forecastData]) => {
+        if (currentData.cod !== 200) {
+          alert("City not found");
+          return;
+        }
+
+        this.renderCurrentWeather(currentData);
+        this.renderForecast(forecastData);
+      })
+      .catch(() => alert("Error fetching data"));
+    };
+
+    WeatherApp.prototype.renderCurrentWeather = function (data) {
+      this.currentWeatherContainer.innerHTML = `
+        <h2>${data.name}</h2>
+        <p>🌡️ Temp: ${data.main.temp}°C</p>
+        <p>🌥️ Condition: ${data.weather[0].description}</p>
+        <p>💨 Wind: ${data.wind.speed} m/s</p>
+      `;
+    };
+
+    WeatherApp.prototype.renderForecast = function (data) {
+      this.forecastContainer.innerHTML = "";
+
+      const dailyData = data.list.filter(item =>
+        item.dt_txt.includes("12:00:00")
+      );
+
+      dailyData.slice(0, 5).forEach(day => {
+        const card = document.createElement("div");
+        card.classList.add("forecast-card");
+
+        const date = new Date(day.dt_txt).toDateString();
+
+        card.innerHTML = `
+          <h4>${date}</h4>
+          <p>🌡️ ${day.main.temp}°C</p>
+          <p>${day.weather[0].description}</p>
+        `;
+
+        this.forecastContainer.appendChild(card);
+      });
+    };
+
+    // Initialize App
+    const app = new WeatherApp();
+  </script>
+
+</body>
+</html>
